@@ -1,0 +1,13 @@
+/**
+ * Lightweight HTTP request logger helpful for debugging and live viva demos.
+ */
+export function requestLogger(req, res, next) {
+  const start = Date.now();
+  res.on("finish", () => {
+    const durationMs = Date.now() - start;
+    console.log(
+      `[GeoDrop API] ${req.method} ${req.originalUrl} -> ${res.statusCode} (${durationMs}ms)`
+    );
+  });
+  next();
+}
