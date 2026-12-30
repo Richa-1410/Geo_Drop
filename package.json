@@ -4,6 +4,8 @@
   "private": true,
   "description": "GeoDrop MERN Time Capsule root workspace scripts",
   "scripts": {
+    "render-build": "npm install --prefix backend && npm install --prefix frontend --include=dev && npm run build --prefix frontend",
+    "start": "node backend/src/server.js",
     "test:backend": "npm --prefix backend test",
     "test:frontend": "npm --prefix frontend test",
     "test": "npm run test:backend && npm run test:frontend",
