@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 import { connectDatabase } from "./config/db.js";
+import { requestLogger } from "./middleware/logger.js";
 import authRoutes from "./routes/authRoutes.js";
 import capsuleRoutes from "./routes/capsuleRoutes.js";
 
@@ -17,6 +18,7 @@ app.use(
   })
 );
 app.use(express.json());
+app.use(requestLogger);
 
 // Health check endpoint
 app.get("/api/health", (req, res) => {
@@ -37,9 +39,17 @@ app.use((req, res) => {
 
 async function startServer() {
   await connectDatabase();
-  app.listen(PORT, () => {
+  const server = app.listen(PORT, () => {
     console.log(`[GeoDrop Server] Running at http://localhost:${PORT}`);
   });
+
+  const shutdown = () => {
+    console.log("\n[GeoDrop Server] Shutting down gracefully...");
+    server.close(() => process.exit(0));
+  };
+
+  process.on("SIGINT", shutdown);
+  process.on("SIGTERM", shutdown);
 }
 
 startServer();
