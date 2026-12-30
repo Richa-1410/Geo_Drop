@@ -2,74 +2,13 @@ import express from "express";
 import mongoose from "mongoose";
 import { Capsule } from "../models/Capsule.js";
 import { optionalAuth, requireAuth } from "../middleware/auth.js";
+import {
+  UNLOCK_RADIUS_METERS,
+  parseCoordinates,
+  serializeCapsuleForMap,
+} from "../utils/geo.js";
 
 const router = express.Router();
-
-// Core GeoDrop rule: user must be within 50 meters to unlock a capsule
-const UNLOCK_RADIUS_METERS = 50;
-
-function parseCoordinates(rawLat, rawLng) {
-  const lat = Number(rawLat);
-  const lng = Number(rawLng);
-  const valid =
-    Number.isFinite(lat) &&
-    Number.isFinite(lng) &&
-    lat >= -90 &&
-    lat <= 90 &&
-    lng >= -180 &&
-    lng <= 180;
-
-  return valid ? { lat, lng } : null;
-}
-
-function serializeCapsuleForMap(
-  capsule,
-  currentUser,
-  { includeCreatorSecret = false } = {}
-) {
-  const userId = currentUser?._id?.toString();
-  const userEmail = currentUser?.email?.toLowerCase();
-  const isCreator = Boolean(userId && capsule.creator?.toString() === userId);
-  const hasUnlocked = Boolean(
-    userId &&
-      Array.isArray(capsule.unlockedBy) &&
-      capsule.unlockedBy.some((entry) => entry.user?.toString() === userId)
-  );
-  const isTimeReady = new Date() >= new Date(capsule.unlockAt);
-  const isRestrictedToOther = Boolean(
-    capsule.recipientEmail &&
-      capsule.recipientEmail.toLowerCase() !== userEmail &&
-      !isCreator
-  );
-
-  // Reveal secret on the map only after unlocking; Vault shows creator's own notes too
-  const canViewSecret = hasUnlocked || (includeCreatorSecret && isCreator);
-
-  return {
-    id: capsule._id,
-    title: capsule.title,
-    category: capsule.category || "memory",
-    location: capsule.location,
-    locationLabel: capsule.locationLabel || "",
-    unlockAt: capsule.unlockAt,
-    creatorName: capsule.creatorName,
-    recipientEmail: capsule.recipientEmail || "",
-    createdAt: capsule.createdAt,
-    distanceMeters:
-      typeof capsule.distanceMeters === "number"
-        ? Math.round(capsule.distanceMeters)
-        : null,
-    isCreator,
-    hasUnlocked,
-    isTimeReady,
-    isRestrictedToOther,
-    unlockCount: Array.isArray(capsule.unlockedBy)
-      ? capsule.unlockedBy.length
-      : 0,
-    secretMessage: canViewSecret ? capsule.secretMessage : null,
-    photoUrl: canViewSecret ? capsule.photoUrl : null,
-  };
-}
 
 // GET /api/capsules/nearby?lat=...&lng=...&radius=50000
 router.get("/nearby", optionalAuth, async (req, res) => {
