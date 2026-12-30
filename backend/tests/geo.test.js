@@ -96,10 +96,13 @@ test("serializeCapsuleForMap flags recipient-restricted capsules accurately", ()
     email: "other@example.com",
   });
   assert.equal(strangerView.isRestrictedToOther, true);
+  assert.equal(strangerView.isPrivate, true);
+  assert.equal(strangerView.recipientEmail, "");
 
   const recipientView = serializeCapsuleForMap(targetedCapsule, {
     _id: "user2",
     email: "ALEX@example.com",
   });
   assert.equal(recipientView.isRestrictedToOther, false);
+  assert.equal(recipientView.isAddressedToMe, true);
 });

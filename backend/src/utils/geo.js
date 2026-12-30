@@ -39,10 +39,14 @@ export function serializeCapsuleForMap(
       capsule.unlockedBy.some((entry) => entry.user?.toString() === userId)
   );
   const isTimeReady = new Date() >= new Date(capsule.unlockAt);
+  const isPrivate = Boolean(capsule.recipientEmail);
+  const isAddressedToMe = Boolean(
+    userEmail &&
+      capsule.recipientEmail &&
+      capsule.recipientEmail.toLowerCase() === userEmail
+  );
   const isRestrictedToOther = Boolean(
-    capsule.recipientEmail &&
-      capsule.recipientEmail.toLowerCase() !== userEmail &&
-      !isCreator
+    isPrivate && !isAddressedToMe && !isCreator
   );
 
   const canViewSecret = hasUnlocked || (includeCreatorSecret && isCreator);
@@ -55,7 +59,7 @@ export function serializeCapsuleForMap(
     locationLabel: capsule.locationLabel || "",
     unlockAt: capsule.unlockAt,
     creatorName: capsule.creatorName,
-    recipientEmail: capsule.recipientEmail || "",
+    recipientEmail: isRestrictedToOther ? "" : capsule.recipientEmail || "",
     createdAt: capsule.createdAt,
     distanceMeters:
       typeof capsule.distanceMeters === "number"
@@ -64,6 +68,8 @@ export function serializeCapsuleForMap(
     isCreator,
     hasUnlocked,
     isTimeReady,
+    isPrivate,
+    isAddressedToMe,
     isRestrictedToOther,
     unlockCount: Array.isArray(capsule.unlockedBy)
       ? capsule.unlockedBy.length
