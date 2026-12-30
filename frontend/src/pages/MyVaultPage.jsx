@@ -10,10 +10,13 @@ import {
   Clock,
   LogIn,
   Search,
+  Pencil,
 } from "lucide-react";
 import apiClient from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { useLocationContext } from "../context/LocationContext";
+import CategoryBadge from "../components/CategoryBadge";
+import EditCapsuleModal from "../components/EditCapsuleModal";
 
 export default function MyVaultPage() {
   const navigate = useNavigate();
@@ -22,6 +25,8 @@ export default function MyVaultPage() {
 
   const [tab, setTab] = useState("created"); // created | unlocked
   const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all"); // all | ready | locked
+  const [editingCapsule, setEditingCapsule] = useState(null);
   const [createdCapsules, setCreatedCapsules] = useState([]);
   const [unlockedCapsules, setUnlockedCapsules] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -39,6 +44,7 @@ export default function MyVaultPage() {
   }, [user]);
 
   async function handleDelete(id) {
+    if (!window.confirm("Delete this Time Capsule permanently?")) return;
     try {
       await apiClient.delete(`/capsules/${id}`);
       setCreatedCapsules((prev) => prev.filter((c) => c.id !== id));
@@ -46,6 +52,15 @@ export default function MyVaultPage() {
     } catch {
       // Keep UI safe on transient failure
     }
+  }
+
+  function handleCapsuleUpdated(updated) {
+    setCreatedCapsules((prev) =>
+      prev.map((c) => (c.id === updated.id ? updated : c))
+    );
+    setUnlockedCapsules((prev) =>
+      prev.map((c) => (c.id === updated.id ? updated : c))
+    );
   }
 
   function openOnMap(capsule, shouldTeleport = false) {
@@ -85,14 +100,19 @@ export default function MyVaultPage() {
 
   const rawList = tab === "created" ? createdCapsules : unlockedCapsules;
   const normalizedQuery = searchQuery.trim().toLowerCase();
-  const activeList = normalizedQuery
-    ? rawList.filter(
-        (cap) =>
-          cap.title.toLowerCase().includes(normalizedQuery) ||
-          (cap.locationLabel || "").toLowerCase().includes(normalizedQuery) ||
-          (cap.category || "").toLowerCase().includes(normalizedQuery)
-      )
-    : rawList;
+  const activeList = rawList.filter((cap) => {
+    const matchesStatus =
+      statusFilter === "all" ||
+      (statusFilter === "ready" && cap.isTimeReady) ||
+      (statusFilter === "locked" && !cap.isTimeReady);
+    if (!matchesStatus) return false;
+    if (!normalizedQuery) return true;
+    return (
+      cap.title.toLowerCase().includes(normalizedQuery) ||
+      (cap.locationLabel || "").toLowerCase().includes(normalizedQuery) ||
+      (cap.category || "").toLowerCase().includes(normalizedQuery)
+    );
+  });
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-6">
@@ -148,15 +168,34 @@ export default function MyVaultPage() {
           </button>
         </div>
 
-        <div className="relative w-full sm:w-64">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-forest-500" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by title, spot, or type..."
-            className="w-full rounded-xl border border-forest-200 bg-white py-2 pl-9 pr-3 text-xs text-forest-950 outline-none focus:border-forest-500"
-          />
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1 rounded-xl border border-forest-200 bg-white p-1">
+            {["all", "ready", "locked"].map((st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setStatusFilter(st)}
+                className={`rounded-lg px-2.5 py-1 text-[11px] font-bold capitalize transition ${
+                  statusFilter === st
+                    ? "bg-forest-600 text-white"
+                    : "text-forest-800 hover:bg-forest-50"
+                }`}
+              >
+                {st}
+              </button>
+            ))}
+          </div>
+
+          <div className="relative w-full sm:w-64">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-forest-500" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search by title, spot, or type..."
+              className="w-full rounded-xl border border-forest-200 bg-white py-2 pl-9 pr-3 text-xs text-forest-950 outline-none focus:border-forest-500"
+            />
+          </div>
         </div>
       </div>
 
@@ -196,9 +235,7 @@ export default function MyVaultPage() {
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="rounded-full bg-forest-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-forest-800">
-                      {capsule.category}
-                    </span>
+                    <CategoryBadge category={capsule.category} />
                     <span
                       className={`inline-flex items-center gap-1 text-[11px] font-bold ${
                         capsule.isTimeReady ? "text-forest-600" : "text-amber-600"
@@ -263,14 +300,24 @@ export default function MyVaultPage() {
                   </button>
 
                   {tab === "created" && (
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(capsule.id)}
-                      title="Delete capsule"
-                      className="rounded-xl border border-red-200 p-1.5 text-red-600 hover:bg-red-50"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setEditingCapsule(capsule)}
+                        title="Edit capsule"
+                        className="rounded-xl border border-forest-200 p-1.5 text-forest-700 hover:bg-forest-50"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(capsule.id)}
+                        title="Delete capsule"
+                        className="rounded-xl border border-red-200 p-1.5 text-red-600 hover:bg-red-50"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </>
                   )}
                 </div>
               </article>
@@ -278,6 +325,12 @@ export default function MyVaultPage() {
           })}
         </div>
       )}
+
+      <EditCapsuleModal
+        capsule={editingCapsule}
+        onClose={() => setEditingCapsule(null)}
+        onUpdated={handleCapsuleUpdated}
+      />
     </main>
   );
 }
