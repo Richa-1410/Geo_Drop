@@ -1,0 +1,77 @@
+{
+  "info": {
+    "name": "GeoDrop MERN API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api" },
+    { "key": "token", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health Check",
+      "request": { "method": "GET", "url": "{{baseUrl}}/health" }
+    },
+    {
+      "name": "Register User",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Richa\",\n  \"email\": \"richa@example.com\",\n  \"password\": \"password123\"\n}"
+        },
+        "url": "{{baseUrl}}/auth/register"
+      }
+    },
+    {
+      "name": "Login User",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"richa@example.com\",\n  \"password\": \"password123\"\n}"
+        },
+        "url": "{{baseUrl}}/auth/login"
+      }
+    },
+    {
+      "name": "Get Nearby Capsules",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/capsules/nearby?lat=28.6139&lng=77.2090&radius=50000"
+      }
+    },
+    {
+      "name": "Drop Time Capsule",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Campus Gate Memory\",\n  \"secretMessage\": \"Meet me here after finals!\",\n  \"category\": \"memory\",\n  \"lat\": 28.6139,\n  \"lng\": 77.2090,\n  \"unlockAt\": \"2026-01-01T00:00:00.000Z\"\n}"
+        },
+        "url": "{{baseUrl}}/capsules"
+      }
+    },
+    {
+      "name": "Attempt 50m Unlock",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"lat\": 28.6139,\n  \"lng\": 77.2090\n}"
+        },
+        "url": "{{baseUrl}}/capsules/{{capsuleId}}/unlock"
+      }
+    }
+  ]
+}
