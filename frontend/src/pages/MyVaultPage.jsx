@@ -11,6 +11,7 @@ import {
   LogIn,
   Search,
   Pencil,
+  Share2,
 } from "lucide-react";
 import apiClient from "../api/client";
 import { useAuth } from "../context/AuthContext";
@@ -27,6 +28,7 @@ export default function MyVaultPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all"); // all | ready | locked
   const [editingCapsule, setEditingCapsule] = useState(null);
+  const [copiedId, setCopiedId] = useState(null);
   const [createdCapsules, setCreatedCapsules] = useState([]);
   const [unlockedCapsules, setUnlockedCapsules] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -264,6 +266,12 @@ export default function MyVaultPage() {
                     Unlock: {new Date(capsule.unlockAt).toLocaleString()}
                   </p>
 
+                  {capsule.recipientEmail && (
+                    <p className="mt-1 text-[11px] font-semibold text-forest-800">
+                      For: {capsule.recipientEmail}
+                    </p>
+                  )}
+
                   {capsule.secretMessage && (
                     <div className="mt-3 rounded-xl border border-forest-100 bg-forest-50/70 p-3">
                       <p className="text-xs leading-relaxed text-forest-900 line-clamp-3">
@@ -296,7 +304,25 @@ export default function MyVaultPage() {
                     className="flex items-center gap-1 rounded-xl bg-forest-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-forest-700"
                   >
                     <Navigation className="h-3 w-3" />
-                    Demo Teleport
+                    Teleport
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const shareUrl = `${window.location.origin}/?capsule=${capsule.id}`;
+                      navigator.clipboard?.writeText(shareUrl);
+                      setCopiedId(capsule.id);
+                      setTimeout(() => setCopiedId(null), 1800);
+                    }}
+                    title="Copy shareable link for a friend"
+                    className="rounded-xl border border-forest-200 p-1.5 text-forest-700 hover:bg-forest-50"
+                  >
+                    {copiedId === capsule.id ? (
+                      <span className="px-1 text-[10px] font-bold">Copied</span>
+                    ) : (
+                      <Share2 className="h-3.5 w-3.5" />
+                    )}
                   </button>
 
                   {tab === "created" && (
