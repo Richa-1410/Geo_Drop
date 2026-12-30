@@ -33,6 +33,14 @@ test("formatUnlockCountdown shows Ready now for past timestamps", () => {
   assert.equal(formatUnlockCountdown(past), "Ready now");
 });
 
+test("formatUnlockCountdown formats hours and days for future timestamps", () => {
+  const twoHoursAhead = new Date(Date.now() + 2 * 60 * 60 * 1000 + 60000).toISOString();
+  assert.match(formatUnlockCountdown(twoHoursAhead), /^Unlocks in 2h/);
+
+  const threeDaysAhead = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000 + 60000).toISOString();
+  assert.match(formatUnlockCountdown(threeDaysAhead), /^Unlocks in 3d/);
+});
+
 test("formatCoords and buildExternalMapUrl format coordinates cleanly", () => {
   assert.equal(formatCoords(28.613912, 77.209012, 4), "28.6139, 77.2090");
   assert.equal(
