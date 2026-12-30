@@ -1,23 +1,17 @@
-# Deployment Guide (MongoDB Atlas + Render + Vercel)
+# Deployment Guide (Render + MongoDB Atlas)
+
+GeoDrop uses a **single Render Web Service** architecture (`render.yaml`): Express serves both the `/api/*` + Socket.IO backend and the built Vite React frontend (`frontend/dist`), eliminating CORS issues on free hosting.
 
 ## 1. MongoDB Atlas Setup
-1. Create a free M0 cluster on MongoDB Atlas.
-2. Create a database user and add `0.0.0.0/0` in Network Access.
-3. Copy your `MONGODB_URI` connection string.
+1. Ensure your free M0 cluster is active and `0.0.0.0/0` is allowed in **Network Access** (so Render's dynamic IPs can connect).
+2. Keep your `MONGODB_URI` ready (`mongodb+srv://...`).
 
-## 2. Backend (Render / Railway)
-- Root directory: `backend`
-- Build command: `npm install`
-- Start command: `npm start`
-- Environment variables:
-  - `MONGODB_URI`
-  - `JWT_SECRET`
-  - `CLIENT_URL` (your deployed Vercel frontend URL)
-
-## 3. Frontend (Vercel)
-- Root directory: `frontend`
-- Framework preset: `Vite`
-- Build command: `npm run build`
-- Output directory: `dist`
-- Environment variable:
-  - `VITE_API_URL=https://your-backend-url.onrender.com/api`
+## 2. Deploy on Render (1-Click Blueprint or Web Service)
+1. Sign in to [Render](https://dashboard.render.com) with GitHub.
+2. Click **New + → Blueprint** (or **Web Service**) and select `Richa-1410/Geo_Drop`.
+3. Render automatically reads `render.yaml`:
+   - **Build Command:** `npm run render-build`
+   - **Start Command:** `npm start`
+   - **Health Check Path:** `/api/health`
+4. Paste `MONGODB_URI` when prompted (Render auto-generates `JWT_SECRET`).
+5. Click **Deploy** and open your live `https://geodrop.onrender.com` URL!
