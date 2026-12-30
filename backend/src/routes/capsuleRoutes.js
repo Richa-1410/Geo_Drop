@@ -137,9 +137,14 @@ router.post("/", requireAuth, async (req, res) => {
       creatorName: req.user.name,
     });
 
+    const serialized = serializeCapsuleForMap(capsule.toObject(), req.user);
+    req.app
+      .get("io")
+      ?.emit("capsule:created", serializeCapsuleForMap(capsule.toObject(), null));
+
     return res.status(201).json({
       message: "Time Capsule dropped on the map!",
-      capsule: serializeCapsuleForMap(capsule.toObject(), req.user),
+      capsule: serialized,
     });
   } catch (error) {
     return res.status(500).json({
@@ -194,6 +199,11 @@ router.post("/seed-demo", requireAuth, async (req, res) => {
     ];
 
     const created = await Capsule.insertMany(demoCapsules);
+    const io = req.app.get("io");
+    created.forEach((doc) => {
+      io?.emit("capsule:created", serializeCapsuleForMap(doc.toObject(), null));
+    });
+
     return res.status(201).json({
       message: "Created 2 demo capsules near your location!",
       capsules: created.map((doc) =>
@@ -316,6 +326,11 @@ router.post("/:id/unlock", requireAuth, async (req, res) => {
     const payload = capsuleDoc.toObject();
     payload.distanceMeters = distance;
 
+    req.app.get("io")?.emit("capsule:unlocked", {
+      id: capsuleDoc._id.toString(),
+      unlockCount: capsuleDoc.unlockedBy.length,
+    });
+
     return res.json({
       unlocked: true,
       distanceMeters: distance,
@@ -422,6 +437,10 @@ router.patch("/:id", requireAuth, async (req, res) => {
     capsule.unlockAt = new Date(nextUnlockAt);
 
     await capsule.save();
+    req.app
+      .get("io")
+      ?.emit("capsule:updated", serializeCapsuleForMap(capsule.toObject(), null));
+
     return res.json({
       message: "Capsule updated successfully.",
       capsule: serializeCapsuleForMap(capsule.toObject(), req.user, {
@@ -456,6 +475,8 @@ router.delete("/:id", requireAuth, async (req, res) => {
     }
 
     await capsule.deleteOne();
+    req.app.get("io")?.emit("capsule:deleted", { id });
+
     return res.json({ message: "Capsule deleted from your vault." });
   } catch (error) {
     return res.status(500).json({
