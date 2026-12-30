@@ -9,6 +9,7 @@ import {
   Navigation,
   Clock,
   LogIn,
+  Search,
 } from "lucide-react";
 import apiClient from "../api/client";
 import { useAuth } from "../context/AuthContext";
@@ -20,6 +21,7 @@ export default function MyVaultPage() {
   const { teleportTo } = useLocationContext();
 
   const [tab, setTab] = useState("created"); // created | unlocked
+  const [searchQuery, setSearchQuery] = useState("");
   const [createdCapsules, setCreatedCapsules] = useState([]);
   const [unlockedCapsules, setUnlockedCapsules] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -81,7 +83,16 @@ export default function MyVaultPage() {
     );
   }
 
-  const activeList = tab === "created" ? createdCapsules : unlockedCapsules;
+  const rawList = tab === "created" ? createdCapsules : unlockedCapsules;
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const activeList = normalizedQuery
+    ? rawList.filter(
+        (cap) =>
+          cap.title.toLowerCase().includes(normalizedQuery) ||
+          (cap.locationLabel || "").toLowerCase().includes(normalizedQuery) ||
+          (cap.category || "").toLowerCase().includes(normalizedQuery)
+      )
+    : rawList;
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-6">
@@ -110,30 +121,43 @@ export default function MyVaultPage() {
         </div>
       </div>
 
-      {/* Tabs */}
-      <div className="mt-6 inline-flex rounded-xl border border-forest-200 bg-white p-1 shadow-sm">
-        <button
-          type="button"
-          onClick={() => setTab("created")}
-          className={`rounded-lg px-4 py-2 text-xs font-bold transition ${
-            tab === "created"
-              ? "bg-forest-600 text-white"
-              : "text-forest-800 hover:bg-forest-50"
-          }`}
-        >
-          Dropped by Me ({createdCapsules.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab("unlocked")}
-          className={`rounded-lg px-4 py-2 text-xs font-bold transition ${
-            tab === "unlocked"
-              ? "bg-forest-600 text-white"
-              : "text-forest-800 hover:bg-forest-50"
-          }`}
-        >
-          Unlocked by Me ({unlockedCapsules.length})
-        </button>
+      {/* Tabs + Search */}
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex rounded-xl border border-forest-200 bg-white p-1 shadow-sm">
+          <button
+            type="button"
+            onClick={() => setTab("created")}
+            className={`rounded-lg px-4 py-2 text-xs font-bold transition ${
+              tab === "created"
+                ? "bg-forest-600 text-white"
+                : "text-forest-800 hover:bg-forest-50"
+            }`}
+          >
+            Dropped by Me ({createdCapsules.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab("unlocked")}
+            className={`rounded-lg px-4 py-2 text-xs font-bold transition ${
+              tab === "unlocked"
+                ? "bg-forest-600 text-white"
+                : "text-forest-800 hover:bg-forest-50"
+            }`}
+          >
+            Unlocked by Me ({unlockedCapsules.length})
+          </button>
+        </div>
+
+        <div className="relative w-full sm:w-64">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-forest-500" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search by title, spot, or type..."
+            className="w-full rounded-xl border border-forest-200 bg-white py-2 pl-9 pr-3 text-xs text-forest-950 outline-none focus:border-forest-500"
+          />
+        </div>
       </div>
 
       {/* Vault Cards Grid */}
