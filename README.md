@@ -83,3 +83,19 @@ Open `http://localhost:5173` in your browser.
 4. Click **"Simulate Location: OFF"** in the top navbar to turn it **ON**.
 5. Either click **"Teleport Here (Demo)"** inside the capsule card (or **"Demo Teleport"** from **My Vault**), or switch to **"Click Map: Move My GPS"** and walk inside the green 50m dashed circle.
 6. Click **"Unlock Capsule"** to verify the live `$geoNear` unlock!
+
+---
+
+## One-Click Windows Launcher & Docs
+- **Double-click `start-geodrop.bat`** on Windows to launch both Backend + Frontend and open `http://localhost:5173`.
+- **Unit Tests:** Run `npm.cmd test` inside `backend/` (`9` tests) and `frontend/` (`6` tests).
+- **Documentation:**
+  - [Architecture](docs/ARCHITECTURE.md)
+  - [Database Schema](docs/DATABASE_SCHEMA.md)
+  - [API Reference](docs/API_REFERENCE.md)
+  - [Viva Demo Script](docs/DEMO_SCRIPT.md)
+  - [Viva Q&A](docs/VIVA_QA.md)
+  - [Tech Stack](docs/TECH_STACK.md)
+  - [Security Design](docs/SECURITY.md)
+  - [Deployment Guide](docs/DEPLOYMENT.md)
+  - [Troubleshooting FAQ](docs/TROUBLESHOOTING.md)
