@@ -38,3 +38,11 @@ export function formatUnlockCountdown(unlockAt) {
   if (hours > 0) return `Unlocks in ${hours}h ${minutes % 60}m`;
   return `Unlocks in ${Math.max(1, minutes)}m`;
 }
+
+export function formatCoords(lat, lng, precision = 5) {
+  return `${Number(lat).toFixed(precision)}, ${Number(lng).toFixed(precision)}`;
+}
+
+export function buildExternalMapUrl(lat, lng) {
+  return `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=18/${lat}/${lng}`;
+}
