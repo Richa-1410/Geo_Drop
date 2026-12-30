@@ -72,6 +72,29 @@
         },
         "url": "{{baseUrl}}/capsules/{{capsuleId}}/unlock"
       }
+    },
+    {
+      "name": "Get Vault Stats",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/capsules/stats"
+      }
+    },
+    {
+      "name": "Update Capsule",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Updated Campus Memory\"\n}"
+        },
+        "url": "{{baseUrl}}/capsules/{{capsuleId}}"
+      }
     }
   ]
 }
