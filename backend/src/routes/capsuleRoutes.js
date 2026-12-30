@@ -7,6 +7,7 @@ import {
   parseCoordinates,
   serializeCapsuleForMap,
 } from "../utils/geo.js";
+import { validateCapsuleInput } from "../utils/validators.js";
 
 const router = express.Router();
 
@@ -94,6 +95,16 @@ router.post("/", requireAuth, async (req, res) => {
       return res.status(400).json({
         message: "Title, secret message, and unlock date/time are required.",
       });
+    }
+
+    const validation = validateCapsuleInput({
+      title,
+      secretMessage,
+      photoUrl,
+      unlockAt,
+    });
+    if (!validation.valid) {
+      return res.status(400).json({ message: validation.errors[0] });
     }
 
     const coords = parseCoordinates(lat, lng);
@@ -319,6 +330,107 @@ router.post("/:id/unlock", requireAuth, async (req, res) => {
   } catch (error) {
     return res.status(500).json({
       message: "Failed to verify unlock conditions.",
+      error: error.message,
+    });
+  }
+});
+
+// GET /api/capsules/stats
+router.get("/stats", requireAuth, async (req, res) => {
+  try {
+    const userId = req.user._id;
+    const now = new Date();
+    const [createdCount, unlockedCount, readyCount] = await Promise.all([
+      Capsule.countDocuments({ creator: userId }),
+      Capsule.countDocuments({ "unlockedBy.user": userId }),
+      Capsule.countDocuments({ unlockAt: { $lte: now } }),
+    ]);
+
+    return res.json({ createdCount, unlockedCount, readyCount });
+  } catch (error) {
+    return res.status(500).json({
+      message: "Failed to compute capsule statistics.",
+      error: error.message,
+    });
+  }
+});
+
+// GET /api/capsules/:id
+router.get("/:id", optionalAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ message: "Invalid capsule ID." });
+    }
+
+    const capsule = await Capsule.findById(id).lean();
+    if (!capsule) {
+      return res.status(404).json({ message: "Capsule not found." });
+    }
+
+    return res.json({
+      capsule: serializeCapsuleForMap(capsule, req.user),
+    });
+  } catch (error) {
+    return res.status(500).json({
+      message: "Failed to fetch capsule details.",
+      error: error.message,
+    });
+  }
+});
+
+// PATCH /api/capsules/:id (creator only)
+router.patch("/:id", requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ message: "Invalid capsule ID." });
+    }
+
+    const capsule = await Capsule.findById(id);
+    if (!capsule) {
+      return res.status(404).json({ message: "Capsule not found." });
+    }
+
+    if (capsule.creator.toString() !== req.user._id.toString()) {
+      return res
+        .status(403)
+        .json({ message: "Only the creator can edit this capsule." });
+    }
+
+    const nextTitle = req.body.title ?? capsule.title;
+    const nextMessage = req.body.secretMessage ?? capsule.secretMessage;
+    const nextPhoto = req.body.photoUrl ?? capsule.photoUrl;
+    const nextUnlockAt = req.body.unlockAt ?? capsule.unlockAt;
+
+    const validation = validateCapsuleInput({
+      title: nextTitle,
+      secretMessage: nextMessage,
+      photoUrl: nextPhoto,
+      unlockAt: nextUnlockAt,
+    });
+    if (!validation.valid) {
+      return res.status(400).json({ message: validation.errors[0] });
+    }
+
+    capsule.title = nextTitle.trim();
+    capsule.secretMessage = nextMessage.trim();
+    capsule.photoUrl = (nextPhoto || "").trim();
+    capsule.locationLabel = (
+      req.body.locationLabel ?? capsule.locationLabel
+    ).trim();
+    capsule.unlockAt = new Date(nextUnlockAt);
+
+    await capsule.save();
+    return res.json({
+      message: "Capsule updated successfully.",
+      capsule: serializeCapsuleForMap(capsule.toObject(), req.user, {
+        includeCreatorSecret: true,
+      }),
+    });
+  } catch (error) {
+    return res.status(500).json({
+      message: "Could not update capsule.",
       error: error.message,
     });
   }
