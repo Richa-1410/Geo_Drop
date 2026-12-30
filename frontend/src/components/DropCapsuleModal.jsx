@@ -121,11 +121,17 @@ export default function DropCapsuleModal({ coords, onClose, onCreated }) {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-forest-900 mb-1">
-              Secret Message *
-            </label>
+            <div className="mb-1 flex items-center justify-between">
+              <label className="block text-xs font-semibold text-forest-900">
+                Secret Message *
+              </label>
+              <span className="text-[11px] font-medium text-forest-600">
+                {secretMessage.length}/2000
+              </span>
+            </div>
             <textarea
               required
+              maxLength={2000}
               rows={3}
               value={secretMessage}
               onChange={(e) => setSecretMessage(e.target.value)}
