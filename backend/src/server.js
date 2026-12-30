@@ -1,4 +1,7 @@
+import fs from "fs";
 import http from "http";
+import path from "path";
+import { fileURLToPath } from "url";
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
@@ -8,11 +11,14 @@ import { requestLogger } from "./middleware/logger.js";
 import authRoutes from "./routes/authRoutes.js";
 import capsuleRoutes from "./routes/capsuleRoutes.js";
 
-dotenv.config();
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+dotenv.config({ path: path.resolve(__dirname, "../.env") });
 
 const app = express();
 const PORT = process.env.PORT || 5000;
-const ALLOWED_ORIGIN = process.env.CLIENT_URL || "http://localhost:5173";
+const ALLOWED_ORIGIN = process.env.CLIENT_URL || true;
 
 app.use(
   cors({
@@ -36,10 +42,19 @@ app.get("/api/health", (req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/capsules", capsuleRoutes);
 
-// Fallback 404 handler
-app.use((req, res) => {
+// Fallback 404 for unknown API routes
+app.use("/api", (req, res) => {
   res.status(404).json({ message: "API route not found." });
 });
+
+// Serve built React/Vite frontend in production (single-service Render deploy)
+const frontendDistPath = path.resolve(__dirname, "../../frontend/dist");
+if (fs.existsSync(frontendDistPath)) {
+  app.use(express.static(frontendDistPath));
+  app.get("*", (req, res) => {
+    res.sendFile(path.join(frontendDistPath, "index.html"));
+  });
+}
 
 async function startServer() {
   await connectDatabase();
