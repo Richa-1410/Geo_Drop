@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
   Compass,
@@ -6,15 +7,18 @@ import {
   LogOut,
   LogIn,
   Sprout,
+  HelpCircle,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useLocationContext } from "../context/LocationContext";
+import VivaDemoGuideModal from "./VivaDemoGuideModal";
 
 export default function Navbar() {
   const { pathname } = useLocation();
   const { user, logout, setAuthModalOpen } = useAuth();
   const { isSimulating, toggleSimulation, activePosition } =
     useLocationContext();
+  const [guideOpen, setGuideOpen] = useState(false);
 
   return (
     <header className="sticky top-0 z-30 border-b border-forest-200 bg-white/90 backdrop-blur-md">
@@ -61,7 +65,17 @@ export default function Navbar() {
         </nav>
 
         {/* Right Controls: Viva Dev Toggle + Auth */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setGuideOpen(true)}
+            title="Open Viva Demo Guide"
+            className="flex items-center gap-1 rounded-xl border border-forest-200 bg-forest-50 px-2.5 py-1.5 text-xs font-semibold text-forest-800 hover:bg-forest-100 transition"
+          >
+            <HelpCircle className="h-3.5 w-3.5 text-forest-600" />
+            <span className="hidden sm:inline">Viva Guide</span>
+          </button>
+
           <button
             type="button"
             onClick={toggleSimulation}
@@ -109,6 +123,7 @@ export default function Navbar() {
           )}
         </div>
       </div>
+      <VivaDemoGuideModal open={guideOpen} onClose={() => setGuideOpen(false)} />
     </header>
   );
 }
