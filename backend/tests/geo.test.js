@@ -76,3 +76,30 @@ test("serializeCapsuleForMap reveals secret after user unlocks", () => {
   assert.equal(receiverView.hasUnlocked, true);
   assert.equal(receiverView.secretMessage, "You made it within 50m!");
 });
+
+test("serializeCapsuleForMap flags recipient-restricted capsules accurately", () => {
+  const targetedCapsule = {
+    _id: "cap3",
+    title: "Private Note",
+    secretMessage: "Only for Alex",
+    photoUrl: "",
+    location: { type: "Point", coordinates: [77.209, 28.6139] },
+    unlockAt: new Date(Date.now() - 10000).toISOString(),
+    creator: "user1",
+    creatorName: "Richa",
+    recipientEmail: "alex@example.com",
+    unlockedBy: [],
+  };
+
+  const strangerView = serializeCapsuleForMap(targetedCapsule, {
+    _id: "user99",
+    email: "other@example.com",
+  });
+  assert.equal(strangerView.isRestrictedToOther, true);
+
+  const recipientView = serializeCapsuleForMap(targetedCapsule, {
+    _id: "user2",
+    email: "ALEX@example.com",
+  });
+  assert.equal(recipientView.isRestrictedToOther, false);
+});
