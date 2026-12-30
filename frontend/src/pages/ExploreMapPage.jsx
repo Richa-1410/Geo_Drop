@@ -61,8 +61,14 @@ export default function ExploreMapPage() {
   const [clickMode, setClickMode] = useState("drop"); // drop | move-gps
   const [flyTarget, setFlyTarget] = useState(null);
   const [hasCenteredOnGps, setHasCenteredOnGps] = useState(false);
+  const [categoryFilter, setCategoryFilter] = useState("all");
   const [seeding, setSeeding] = useState(false);
   const [statusMessage, setStatusMessage] = useState("");
+
+  const filteredCapsules = useMemo(() => {
+    if (categoryFilter === "all") return capsules;
+    return capsules.filter((cap) => cap.category === categoryFilter);
+  }, [capsules, categoryFilter]);
 
   const fetchNearbyCapsules = useCallback(async () => {
     setLoading(true);
@@ -324,7 +330,7 @@ export default function ExploreMapPage() {
               )}
 
               {/* Nearby Time Capsules */}
-              {capsules.map((capsule) => {
+              {filteredCapsules.map((capsule) => {
                 const [lng, lat] = capsule.location.coordinates;
                 const isSelected = selectedCapsule?.id === capsule.id;
                 const icon = createCapsuleMarkerIcon({
@@ -370,7 +376,7 @@ export default function ExploreMapPage() {
             <div className="rounded-2xl border border-forest-200 bg-white p-5 shadow-sm">
               <div className="flex items-center justify-between">
                 <h2 className="text-base font-extrabold text-forest-950">
-                  Nearby Capsules ({capsules.length})
+                  Nearby Capsules ({filteredCapsules.length})
                 </h2>
                 <button
                   type="button"
@@ -387,16 +393,34 @@ export default function ExploreMapPage() {
                 Select any pin on the map or below to check distance and unlock.
               </p>
 
-              <div className="mt-4 max-h-[390px] space-y-2.5 overflow-y-auto pr-1">
+              {/* Category Filter Pills */}
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {["all", "memory", "secret", "wish", "note"].map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setCategoryFilter(cat)}
+                    className={`rounded-full px-2.5 py-1 text-[11px] font-bold capitalize transition ${
+                      categoryFilter === cat
+                        ? "bg-forest-600 text-white"
+                        : "bg-forest-50 text-forest-800 hover:bg-forest-100"
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+
+              <div className="mt-3 max-h-[360px] space-y-2.5 overflow-y-auto pr-1">
                 {loading ? (
                   <p className="py-8 text-center text-xs font-medium text-forest-700">
                     Scanning nearby coordinates...
                   </p>
-                ) : capsules.length === 0 ? (
+                ) : filteredCapsules.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-forest-200 bg-forest-50/50 p-5 text-center">
                     <MapPin className="mx-auto h-6 w-6 text-forest-500" />
                     <p className="mt-2 text-xs font-semibold text-forest-900">
-                      No capsules nearby yet
+                      No matching capsules nearby
                     </p>
                     <p className="mt-1 text-[11px] text-forest-700">
                       Click anywhere on the map to drop one, or click "Seed Demo
@@ -404,7 +428,7 @@ export default function ExploreMapPage() {
                     </p>
                   </div>
                 ) : (
-                  capsules.map((cap) => {
+                  filteredCapsules.map((cap) => {
                     const [lng, lat] = cap.location.coordinates;
                     const dist = calculateDistanceMeters(
                       activePosition.lat,
