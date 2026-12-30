@@ -100,7 +100,10 @@ export default function Navbar() {
 
           {user ? (
             <div className="flex items-center gap-2">
-              <span className="hidden sm:inline-block rounded-lg bg-forest-100 px-2.5 py-1 text-xs font-semibold text-forest-800">
+              <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-forest-200 bg-forest-50 py-1 pl-1.5 pr-3 text-xs font-semibold text-forest-900">
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-forest-600 text-[10px] font-bold text-white uppercase">
+                  {user.name?.charAt(0) || "U"}
+                </span>
                 {user.name}
               </span>
               <button
