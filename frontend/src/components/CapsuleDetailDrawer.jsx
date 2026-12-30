@@ -9,6 +9,7 @@ import {
   Sparkles,
   CheckCircle2,
   AlertCircle,
+  Copy,
 } from "lucide-react";
 import apiClient from "../api/client";
 import { useAuth } from "../context/AuthContext";
@@ -28,6 +29,7 @@ export default function CapsuleDetailDrawer({
   const { activePosition, isSimulating, teleportTo } = useLocationContext();
   const [unlocking, setUnlocking] = useState(false);
   const [feedback, setFeedback] = useState(null);
+  const [copiedCoords, setCopiedCoords] = useState(false);
 
   if (!capsule) return null;
 
@@ -209,6 +211,20 @@ export default function CapsuleDetailDrawer({
             Teleport Here (Demo)
           </button>
         )}
+
+        <button
+          type="button"
+          onClick={() => {
+            navigator.clipboard?.writeText(`${lat.toFixed(6)}, ${lng.toFixed(6)}`);
+            setCopiedCoords(true);
+            setTimeout(() => setCopiedCoords(false), 1800);
+          }}
+          className="flex items-center justify-center gap-1.5 rounded-xl border border-forest-200 bg-forest-50 px-3 py-2.5 text-xs font-semibold text-forest-800 hover:bg-forest-100 transition"
+          title="Copy exact capsule coordinates"
+        >
+          <Copy className="h-3.5 w-3.5" />
+          {copiedCoords ? "Copied!" : "Copy GPS"}
+        </button>
       </div>
     </div>
   );
