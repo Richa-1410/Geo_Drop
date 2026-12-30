@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 import {
   MapContainer,
   TileLayer,
@@ -44,6 +44,7 @@ function MapClickHandler({ onMapClick }) {
 
 export default function ExploreMapPage() {
   const routerLocation = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { user, setAuthModalOpen } = useAuth();
   const { activePosition, realPosition, isSimulating, gpsStatus, teleportTo } =
     useLocationContext();
@@ -161,6 +162,29 @@ export default function ExploreMapPage() {
     }
   }, [isConnected, toastMessage]);
 
+  // Open shared ?capsule=<id> link directly on the map
+  useEffect(() => {
+    const sharedId = searchParams.get("capsule");
+    if (!sharedId) return;
+
+    apiClient
+      .get(`/capsules/${sharedId}`)
+      .then((res) => {
+        const cap = res.data.capsule;
+        if (!cap) return;
+        const [lng, lat] = cap.location.coordinates;
+        setCapsules((prev) =>
+          prev.some((c) => c.id === cap.id) ? prev : [cap, ...prev]
+        );
+        setSelectedCapsule(cap);
+        setFlyTarget({ lat, lng, ts: Date.now() });
+        setHasCenteredOnGps(true);
+      })
+      .catch(() => {
+        setToastMessage("Shared capsule link was not found.");
+      });
+  }, [searchParams]);
+
   useEffect(() => {
     const incoming = routerLocation.state?.focusCapsule;
     if (incoming) {
@@ -244,7 +268,14 @@ export default function ExploreMapPage() {
     });
     setDraftPin(null);
     setSelectedCapsule(newCapsule);
-    setToastMessage("Capsule dropped live on the map!");
+    setSearchParams({ capsule: newCapsule.id }, { replace: true });
+    const shareUrl = `${window.location.origin}/?capsule=${newCapsule.id}`;
+    navigator.clipboard?.writeText(shareUrl);
+    setToastMessage(
+      newCapsule.recipientEmail
+        ? `Dropped for ${newCapsule.recipientEmail}! Share link copied.`
+        : "Capsule dropped & share link copied!"
+    );
   }
 
   function handleCapsuleUnlocked(unlockedCapsule) {
@@ -430,7 +461,12 @@ export default function ExploreMapPage() {
           {selectedCapsule ? (
             <CapsuleDetailDrawer
               capsule={selectedCapsule}
-              onClose={() => setSelectedCapsule(null)}
+              onClose={() => {
+                setSelectedCapsule(null);
+                if (searchParams.has("capsule")) {
+                  setSearchParams({}, { replace: true });
+                }
+              }}
               onUnlocked={handleCapsuleUnlocked}
             />
           ) : (
@@ -502,7 +538,10 @@ export default function ExploreMapPage() {
                             </span>
                           </div>
                           <div className="mt-1 flex items-center justify-between text-[11px] text-forest-700">
-                            <span>By {cap.creatorName}</span>
+                            <span>
+                              By {cap.creatorName}
+                              {cap.isAddressedToMe ? " · For You" : ""}
+                            </span>
                             <span className="font-semibold">
                               {cap.hasUnlocked
                                 ? "Unlocked"
