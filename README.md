@@ -1,5 +1,7 @@
 # GeoDrop — Location & Time-Locked Digital Time Capsules (MERN)
 
+**Live Demo:** [https://geodrop-tbzd.onrender.com](https://geodrop-tbzd.onrender.com)
+
 **GeoDrop** is a lightweight full-stack MERN application where users drop digital Time Capsules (secret notes, memories, wishes, and photo links) at real-world map coordinates. A receiver can only unlock a capsule when:
 1. They are physically within a **50-meter radius** of the drop point (verified by **MongoDB `2dsphere` `$geoNear` aggregation**), **AND**
 2. The capsule's **unlock date/time** has arrived.
