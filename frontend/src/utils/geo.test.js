@@ -4,6 +4,8 @@ import {
   calculateDistanceMeters,
   formatDistance,
   formatUnlockCountdown,
+  formatCoords,
+  buildExternalMapUrl,
 } from "./geo.js";
 
 test("calculateDistanceMeters returns 0 for identical coordinates", () => {
@@ -29,4 +31,12 @@ test("formatDistance formats meters and kilometers cleanly", () => {
 test("formatUnlockCountdown shows Ready now for past timestamps", () => {
   const past = new Date(Date.now() - 5000).toISOString();
   assert.equal(formatUnlockCountdown(past), "Ready now");
+});
+
+test("formatCoords and buildExternalMapUrl format coordinates cleanly", () => {
+  assert.equal(formatCoords(28.613912, 77.209012, 4), "28.6139, 77.2090");
+  assert.equal(
+    buildExternalMapUrl(28.6139, 77.209),
+    "https://www.openstreetmap.org/?mlat=28.6139&mlon=77.209#map=18/28.6139/77.209"
+  );
 });
