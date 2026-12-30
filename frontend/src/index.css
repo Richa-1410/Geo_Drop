@@ -8,6 +8,15 @@
   z-index: 1;
 }
 
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid #24884f;
+  outline-offset: 2px;
+}
+
 /* Custom crisp greenish scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
